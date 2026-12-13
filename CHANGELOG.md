@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.4
+
 - Add optional final-response header validation to bounded sidecar retrieval, preserving caller media-type policy before body copying without weakening mandatory framing or integrity checks.
 
 ## 0.4.3
