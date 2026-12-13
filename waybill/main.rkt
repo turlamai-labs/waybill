@@ -445,6 +445,7 @@
 ;; option makes the absence of an independently trusted digest explicit.
 (define (fetch-https-file! url destination
                            #:maximum-bytes maximum #:sha256 digest
+                           #:validate-headers [validate-headers void]
                            #:validate [validate void]
                            #:on-progress [progress void]
                            #:progress-every [progress-every 65536]
@@ -468,6 +469,8 @@
       (raise-argument-error who "finite-positive-real?" seconds)))
   (unless (or (not trusted-ca-file) (path-string? trusted-ca-file))
     (raise-argument-error who "(or/c #f path-string?)" trusted-ca-file))
+  (unless (and (procedure? validate-headers) (procedure-arity-includes? validate-headers 1))
+    (raise-argument-error who "header validator procedure accepting one argument" validate-headers))
   (unless (and (procedure? validate) (procedure-arity-includes? validate 1))
     (raise-argument-error who "procedure accepting one argument" validate))
   (unless (and (procedure? progress) (procedure-arity-includes? progress 1))
@@ -479,6 +482,9 @@
    who url destination context connect total cancel
    (lambda (in headers staged)
      (define length (response-length who headers maximum))
+     ;; Product-specific header policy is additive to mandatory framing.
+     (when (eq? (validate-headers (map bytes->immutable-bytes headers)) #f)
+       (transfer-error who 'validation-rejected #f "caller rejected response headers"))
      (define count
        (call-with-output-file staged
          #:exists 'error #:mode 'binary

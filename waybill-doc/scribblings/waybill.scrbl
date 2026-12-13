@@ -166,8 +166,15 @@ before parsing or trusting artifact selection.
 (a trusted SHA-256 hex digest or explicit false for unverified metadata).
 It streams to private staging, enforces the byte limit independently of
 HTTP Content-Length, checks the declared length when present, and
-optionally verifies the digest and invokes @tt{#:validate}. Returning
-false or raising rejects publication. It returns the destination after
+optionally verifies the digest and invokes @tt{#:validate}. Optional
+@tt{#:validate-headers} receives a list of immutable byte strings for the
+final HTTP 200 response headers after mandatory framing and declared
+byte-cap checks, before body copying and progress. Redirect headers are
+not passed to this callback. It runs in the network worker; returning
+false raises non-retryable @tt{validation-rejected}, and exceptions
+propagate unchanged. The default does not impose a media-type policy.
+Headers do not authenticate the body. Returning false or raising from
+either validation callback rejects publication. It returns the destination after
 successful replacement. The progress interval defaults to 65536 bytes.
 Finite positive connection, stall and total deadlines default to 10,
 60 and 1800 seconds. It supports explicit CA roots and cancellation.

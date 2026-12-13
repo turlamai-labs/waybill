@@ -46,7 +46,7 @@ All four receive/download/fetch entry points and the opt-in retry wrapper accept
 
 `fetch-https-bytes` retrieves small metadata as immutable bytes, with a required `#:maximum-bytes` and finite connection, body-stall and total timeouts. HTTPS and hostname verification apply at every redirect. Declared response lengths are checked against the byte cap and actual streamed length, and ambiguous or unsupported encodings are rejected. Returned bytes are not an authenticated manifest: verify signatures and parse separately. See [bounded metadata fetch](docs/bounded-metadata-fetch.md).
 
-`fetch-https-file!` streams bounded sidecar files to a private staging directory and publishes only after framing, optional trusted SHA-256 and caller validation checks. Supply `#:sha256` explicitly (`#f` for unverified metadata). This is not a substitute for authenticated artifact download. See [bounded file retrieval](docs/bounded-file-fetch.md).
+`fetch-https-file!` streams bounded sidecar files to a private staging directory and publishes only after framing, optional trusted SHA-256 and caller validation checks. Use optional `#:validate-headers` for product-specific response-header policy before body copying. Supply `#:sha256` explicitly (`#f` for unverified metadata). This is not a substitute for authenticated artifact download. See [bounded file retrieval](docs/bounded-file-fetch.md).
 
 ### Unmanaged installation and updates
 

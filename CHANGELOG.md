@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional final-response header validation to bounded sidecar retrieval, preserving caller media-type policy before body copying without weakening mandatory framing or integrity checks.
+
 ## 0.4.3
 
 - Apply the shared HTTPS response-header policy to selected artifact downloads, rejecting unsupported framing and declared lengths inconsistent with the authenticated size before progress or signature validation.

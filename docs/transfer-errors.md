@@ -15,7 +15,7 @@ exported from `waybill` instead of parsing message strings.
 | `invalid-size-limit` | Invalid authenticated size or configured limit |
 | `size-mismatch` | Actual size differs from authenticated size, or declared size is smaller |
 | `digest-mismatch` | SHA-256 differs from authenticated digest |
-| `validation-rejected` | Caller validation returned false |
+| `validation-rejected` | Caller response-header or staged-artifact validation returned false |
 | `url-policy` | Initial or redirected URL violates HTTPS policy |
 | `redirect-limit` | Redirect budget exhausted |
 | `redirect-location` | Redirect lacks Location |
