@@ -31,6 +31,16 @@ allocation. Chunk framing is delegated to Racket's HTTP implementation.
 Transparent content decoding is disabled. Framing checks are not
 cryptographic integrity checks.
 
+Optional `#:validate-headers` accepts a list of immutable byte strings
+containing the final HTTP 200 response headers (without the status line).
+It runs in the network worker after mandatory framing and declared
+byte-cap checks, before body copying, progress or file validation.
+Redirect headers are not passed to this callback. Returning false raises
+a non-retryable `validation-rejected` transfer failure; exceptions
+propagate unchanged. The default accepts all headers that pass mandatory
+checks. Products can preserve their own media-type policy. Headers do
+not authenticate the body or replace signature or digest validation.
+
 Optional `#:validate` receives the staged path and must not modify it.
 Returning false or raising rejects publication. An independently
 trusted SHA-256, when provided, is checked before this callback.

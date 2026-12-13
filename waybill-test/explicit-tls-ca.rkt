@@ -82,6 +82,10 @@
                         (respond-bytes out release-body)]
                        [(and (bytes? request) (regexp-match? #rx#"^GET /redirect " request))
                         (write-bytes #"HTTP/1.1 302 Found\r\nLocation: /artifact\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" out)]
+                       [(and (bytes? request) (regexp-match? #rx#"^GET /html-sidecar " request))
+                        (write-bytes #"HTTP/1.1 200 OK\r\nContent-Type: Text/HTML; charset=utf-8\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc" out)]
+                       [(and (bytes? request) (regexp-match? #rx#"^GET /html-redirect " request))
+                        (write-bytes #"HTTP/1.1 302 Found\r\nContent-Type: text/html\r\nLocation: /artifact\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" out)]
                        [(and (bytes? request) (regexp-match? #rx#"^GET /downgrade " request))
                         (write-bytes #"HTTP/1.1 302 Found\r\nLocation: http://localhost/artifact\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" out)]
                        [(and (bytes? request) (regexp-match? #rx#"^GET /retry-once " request))
@@ -297,10 +301,12 @@
             (define digest "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
             (define (fetch-file route #:limit [limit 3] #:sha [sha digest]
                                 #:validate [validate void] #:progress [progress void]
+                                #:validate-headers [validate-headers void]
                                 #:cancel [cancel #f])
               (fetch-https-file! (format "https://localhost:~a/~a" port route) dest
                                  #:maximum-bytes limit #:sha256 sha
                                  #:validate validate #:on-progress progress
+                                 #:validate-headers validate-headers
                                  #:cancel-evt cancel #:trusted-ca-file (p "server.pem")))
             (define file-reports '())
             (check-equal? (fetch-file "artifact" #:progress
@@ -318,6 +324,42 @@
                 (and (exn:fail:waybill:transfer? e)
                      (eq? 'fetch-https-file! (exn:fail:waybill:transfer-operation e))
                      (eq? reason (exn:fail:waybill:transfer-reason e)))))
+            ;; Header policy is additional to framing and precedes body progress.
+            (define header-calls 0)
+            (define (reject-html headers)
+              (set! header-calls (add1 header-calls))
+              (check-true (andmap immutable? headers))
+              (not (ormap (lambda (h)
+                            (regexp-match? #rx#"^(?i:content-type):[ \t]*(?i:text/html)" h))
+                          headers)))
+            (define (unexpected-callback _)
+              (error 'test "body progress or staged validation must not run"))
+            (check-exn (file-failure 'validation-rejected)
+                       (lambda ()
+                         (fetch-file "html-sidecar" #:sha #f
+                                     #:validate-headers reject-html
+                                     #:progress unexpected-callback
+                                     #:validate unexpected-callback)))
+            (check-equal? header-calls 1)
+            (check-equal? (file->bytes dest) #"previous")
+            (check-equal? (directory-list root) before)
+            (check-exn (file-failure 'response-framing)
+                       (lambda ()
+                         (fetch-file "duplicate-length" #:validate-headers unexpected-callback)))
+            (define header-error (exn:fail "header policy error" (current-continuation-marks)))
+            (check-exn (lambda (e) (eq? e header-error))
+                       (lambda ()
+                         (fetch-file "artifact" #:validate-headers (lambda (_) (raise header-error)))))
+            (check-exn exn:fail:contract?
+                       (lambda () (fetch-file "artifact" #:validate-headers (lambda () #t))))
+            (check-equal? (file->bytes dest) #"previous")
+            (check-equal? (directory-list root) before)
+            (check-equal? (fetch-file "html-redirect" #:validate-headers reject-html) dest)
+            (check-equal? header-calls 2)
+            (check-equal? (file->bytes dest) #"abc")
+            ;; Default policy remains neutral with respect to media type.
+            (check-equal? (fetch-file "html-sidecar") dest)
+            (display-to-file "previous" dest #:exists 'replace)
             (check-exn (file-failure 'response-length-mismatch)
                        (lambda () (fetch-file "truncated" #:sha #f)))
             (for ([route (in-list '("duplicate-length" "unexpected-encoding"
