@@ -1,0 +1,64 @@
+name: Windows TLS root-store diagnostic
+
+# Deliberately independent of the release gate and of a Waybill checkout.
+# A red diagnostic is evidence, not permission to bypass trust validation.
+on:
+  pull_request:
+    paths: ['.github/workflows/windows-tls-diagnostic.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Racket ${{ matrix.racket }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        racket: ["9.0", "9.3"]
+    steps:
+      - id: setup
+        uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        with:
+          architecture: x64
+          distribution: full
+          variant: CS
+          version: ${{ matrix.racket }}
+      - name: Record runtime and runner
+        shell: pwsh
+        run: |
+          racket --version
+          if ($LASTEXITCODE -ne 0) { throw 'Racket version check failed' }
+          Write-Host "ImageOS=$env:ImageOS ImageVersion=$env:ImageVersion"
+          Write-Host "RunnerOS=$env:RUNNER_OS RunnerArch=$env:RUNNER_ARCH"
+          Write-Host "OS version: $([System.Environment]::OSVersion.VersionString)"
+      - name: Initialize verified TLS context in independent processes
+        shell: pwsh
+        run: |
+          # Do not retry-to-green: preserve every exit code, even if later
+          # processes succeed. No network, package, or custom CA is involved.
+          $PSNativeCommandUseErrorActionPreference = $false
+          $failed = 0
+          for ($i = 1; $i -le 3; $i++) {
+            Write-Host "Secure context probe $i/3"
+            & racket -e '(require openssl) (void (ssl-secure-client-context))'
+            $code = $LASTEXITCODE
+            Write-Host "Probe $i exit code: $code"
+            if ($code -ne 0) { $failed++ }
+          }
+          if ($failed -ne 0) {
+            throw "$failed of 3 independent TLS context probes failed"
+          }
+      - name: Install published Waybill from the public catalog
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          # The ordinary secure package path; no custom trust configuration.
+          raco pkg install --scope user --auto --no-docs --catalog https://pkgs.racket-lang.org waybill
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog installation failed' }
+          raco pkg show --scope user waybill
+          if ($LASTEXITCODE -ne 0) { throw 'Package origin query failed' }
