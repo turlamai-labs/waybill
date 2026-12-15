@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   probe:
-    name: Racket ${{ matrix.racket }} on ${{ matrix.os }}
+    name: Racket ${{ matrix.racket }} on ${{ matrix.os }} (${{ matrix.source }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -20,6 +20,7 @@ jobs:
       matrix:
         os: [windows-2022, windows-2025]
         racket: ["9.0", "9.3"]
+        source: [catalog, git]
     steps:
       - id: setup
         uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
@@ -53,8 +54,25 @@ jobs:
           if ($failed -ne 0) {
             throw "$failed of 3 independent TLS context probes failed"
           }
-      - name: Install published Waybill from the public catalog
+      - name: Initialize verified TLS context from Git Bash
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: bash
+        run: |
+          # Match the shell used by the independent candidate gate.
+          # Each fresh process is a separate observation, not a retry.
+          failed=0
+          for i in 1 2 3; do
+            if racket -e '(require openssl) (void (ssl-secure-client-context))'; then
+              echo "Bash secure context probe $i exit code: 0"
+            else
+              code=$?
+              echo "Bash secure context probe $i exit code: $code"
+              failed=$((failed + 1))
+            fi
+          done
+          test "$failed" -eq 0
+      - name: Install published Waybill from the public catalog
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.source == 'catalog' }}
         shell: pwsh
         run: |
           # The ordinary secure package path; no custom trust configuration.
@@ -62,3 +80,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Catalog installation failed' }
           raco pkg show --scope user waybill
           if ($LASTEXITCODE -ne 0) { throw 'Package origin query failed' }
+      - name: Install exact Git revision without checkout
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.source == 'git' }}
+        shell: bash
+        env:
+          CANDIDATE_COMMIT: ${{ github.event.pull_request.base.sha || github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Separate runners keep both install sources independently clean.
+          # On PRs use the trusted base, not an unpublished contributor tree.
+          if [[ ! "$CANDIDATE_COMMIT" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "candidate_commit must be a full 40-character hexadecimal commit SHA" >&2
+            exit 1
+          fi
+          raco pkg install --scope user --auto --no-docs --name waybill "https://github.com/$REPOSITORY.git#$CANDIDATE_COMMIT"
+          racket -e '(require pkg/path) (define actual (pkg-info-checksum (hash-ref (read-pkgs-db (quote user)) "waybill"))) (unless (and (string? actual) (string-ci=? actual (getenv "CANDIDATE_COMMIT"))) (error (quote candidate) "installed checksum does not match requested commit: ~a" actual))'
+          raco pkg show --scope user waybill
