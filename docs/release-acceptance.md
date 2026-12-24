@@ -217,8 +217,8 @@ A fresh read of the consumer repositories found the following:
 
 | Consumer | Main revision | Integration PR | Status at inspection |
 | --- | --- | --- | --- |
-| Glaze | `a90df3652887c83981a416294d4e244f107ea171` | [#216](https://github.com/turlamai/glaze/pull/216) | Open; conflicting with main, 11 commits behind; CI unsuccessful |
-| Rivet | `1be9720263154b232747e8e9c6b77f66f1d2a430` | [#510](https://github.com/turlamai/rivet/pull/510) | Open; 26 commits behind; existing head checks successful |
+| Glaze | `a90df3652887c83981a416294d4e244f107ea171` | [#216](https://github.com/turlamai-labs/glaze/pull/216) | Open; conflicting with main, 11 commits behind; CI unsuccessful |
+| Rivet | `1be9720263154b232747e8e9c6b77f66f1d2a430` | [#510](https://github.com/turlamai-labs/rivet/pull/510) | Open; 26 commits behind; existing head checks successful |
 
 Neither inspected main package declares Waybill in info.rkt. A stale PR's
 checks do not qualify a new merge result. Reconcile each PR in its own
@@ -233,7 +233,7 @@ explicit Git revision (not an unpinned catalog source):
 
 ```sh
 raco pkg install --scope user --auto --no-docs --name waybill \
-  https://github.com/turlamai/waybill.git#bcbf101a986ca10a26145341d7f5152072122ed2
+  https://github.com/turlamai-labs/waybill.git#bcbf101a986ca10a26145341d7f5152072122ed2
 raco pkg show --scope user waybill
 raco test -p waybill
 ```
@@ -328,9 +328,9 @@ tag are not yet visible. Preserve main until publication is confirmed.
 The sole v0.4.3 behavior change is the shared response-header policy for
 selected artifacts (#85). Its exact previous head
 `ab086c205e5aaa7ca8015d7260981710256b9c5e` passed
-[source CI](https://github.com/turlamai/waybill/actions/runs/48714475391),
-[independent installations](https://github.com/turlamai/waybill/actions/runs/48714475406)
-and [release preflight](https://github.com/turlamai/waybill/actions/runs/48714475361).
+[source CI](https://github.com/turlamai-labs/waybill/actions/runs/48714475391),
+[independent installations](https://github.com/turlamai-labs/waybill/actions/runs/48714475406)
+and [release preflight](https://github.com/turlamai-labs/waybill/actions/runs/48714475361).
 Its merge candidate tree matched that qualified head. This is not a
 claim of complete underlying HTTP framing validation. No machine schema
 or command argument changes are introduced. Prepare canonical package

@@ -5,7 +5,7 @@
 Waybill is standalone, GUI-neutral software distribution infrastructure
 for Racket. Read [docs/architecture.md](docs/architecture.md) for the
 accepted library and CLI scope and the boundary of the initial transfer slice. Use `{skills_root}/tlai-product/SKILL.md`
-for family workflow guidance and the [repository layout standard](https://github.com/turlamai/turlamai.github.io/blob/master/docs/REPOSITORY-LAYOUT-STANDARD.md)
+for family workflow guidance and the [repository layout standard](https://github.com/turlamai-labs/turlamai.github.io/blob/master/docs/REPOSITORY-LAYOUT-STANDARD.md)
 for package structure.
 
 Keep Rivet, Glaze, and GUI dependencies out of Waybill. Frameworks own
@@ -25,6 +25,6 @@ and supply their artifact-signature policy before final file placement.
 - Update Scribble, paired English and Chinese READMEs, and the changelog
   when behavior or public usage changes.
 - Record cross-repository implementation and validation in issues. Link
-  [Rivet #506](https://github.com/turlamai/rivet/issues/506) when changing
+  [Rivet #506](https://github.com/turlamai-labs/rivet/issues/506) when changing
   the recorded ownership boundary. Keep package publication separate
   from source integration and downstream release qualification.

@@ -2,7 +2,7 @@
 
 Waybill is a standalone GUI-neutral software distribution library and CLI.
 Rivet, Glaze and ordinary applications consume it independently. This
-target architecture follows [#5](https://github.com/turlamai/waybill/issues/5);
+target architecture follows [#5](https://github.com/turlamai-labs/waybill/issues/5);
 the initial transfer slice in #1 remains independently deliverable.
 
 ## Ownership
