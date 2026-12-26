@@ -38,15 +38,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-vmpal, windows-latest]
         origin: ${{ (inputs.release_gate || github.event_name == 'push') && fromJSON('["candidate","catalog"]') || ((github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.candidate_commit != '')) && fromJSON('["candidate"]') || fromJSON('["catalog"]')) }}
     steps:
       - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        if: runner.os != 'macOS'
         with:
           architecture: x64
           distribution: full
           variant: CS
           version: "9.3"
+      - name: Use Racket on the shared macOS runner
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Racket is preinstalled in the VMPal macOS virtual machine.
+          version="9.3"
+          case "$version" in stable|current) version=9.3 ;; esac
+          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
+          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
+            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          fi
+          # The system openssl is LibreSSL without Ed25519.
+          if [ -d "$HOME/tools/openssl/bin" ]; then
+            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
+          fi
       - name: Install from public catalog (no checkout or source pin)
         if: matrix.origin == 'catalog'
         run: raco pkg install --scope user --auto --no-docs --catalog https://pkgs.racket-lang.org waybill
