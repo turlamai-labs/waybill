@@ -1,0 +1,31 @@
+name: Content check
+on:
+  pull_request:
+    paths: ["README.md", "README.zh-CN.md"]
+  push:
+    branches: [main]
+    paths: ["README.md", "README.zh-CN.md"]
+permissions:
+  contents: read
+concurrency:
+  group: content-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate content and site assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in README.md README.zh-CN.md; do
+            if [[ -f "$f" ]]; then
+              test -s "$f"
+              if grep -Eq '^(<<<<<<< |>>>>>>> )' "$f"; then exit 1; fi
+              if [[ "$f" == *.js ]]; then node --check "$f"; fi
+            fi
+          done

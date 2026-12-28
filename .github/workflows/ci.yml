@@ -3,8 +3,10 @@ name: CI
 on:
   workflow_call:
   push:
+    paths-ignore: ["README.md", "README.zh-CN.md"]
     branches: [main]
   pull_request:
+    paths-ignore: ["README.md", "README.zh-CN.md"]
   workflow_dispatch:
 
 permissions:
@@ -28,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
         with:
-          architecture: x64
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
           distribution: full
           variant: CS
           version: ${{ matrix.racket }}
