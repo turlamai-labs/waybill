@@ -1,0 +1,44 @@
+name: Prune safely merged topic branches
+
+# Merge commits name their topic branch, so a merged PR's branch can be deleted
+# without guessing from commit lists (which would eat the branch of an open PR
+# that happens to share a commit). Runs after every push to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: prune-merged-branches
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete branches whose merge commit landed on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none --no-checkout \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git log --first-parent --merges --format='%s' -n 200 origin/main \
+            | sed -n 's/^Merge pull request #[0-9]* from [^/]*\///p' \
+            | sort -u > candidates.txt
+          pruned=0
+          while read -r branch; do
+            [ -n "$branch" ] || continue
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
+              if [ "$open" = "0" ]; then
+                git push --quiet origin --delete "$branch" && pruned=$((pruned + 1))
+              fi
+            fi
+          done < candidates.txt
+          echo "pruned $pruned merged branch(es)"
