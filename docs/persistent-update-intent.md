@@ -61,5 +61,9 @@ the product must verify actual installed identity and content on every
 reconciliation. Neither the phase nor recovery result is an authenticated
 release identifier.
 This is not a persistent supervisor or a drop-in replacement for Rivet's
-existing richer journal. Actual process-kill and consumer parity tests
-remain separate acceptance gates.
+existing richer journal. The process-interruption regression suite
+(`waybill-test/waybill-journaled-process.rkt`) exercises real child-process
+termination at stop, precommit health checking, and postcommit restart
+for both file and directory updates. It checks OS lock release, recovery,
+persisted reconciliation retry, and cleanup. This fixture does not replace
+consumer parity, production signing, or real product upgrade acceptance.
